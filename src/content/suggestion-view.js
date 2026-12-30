@@ -299,6 +299,9 @@
       if (!isVisible()) {
         return false;
       }
+      if (list.scrollHeight <= list.clientHeight) {
+        return false;
+      }
       if (event.composedPath().includes(list)) {
         return true;
       }

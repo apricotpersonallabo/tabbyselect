@@ -62,7 +62,7 @@
             <h2 data-i18n="keyboardTitle">キーボード操作</h2>
             <p data-i18n="keyboardIntro">Tabキーでselectへ移動すると候補UIがすぐに開きます。文字入力で検索し、矢印キーで候補を移動できます。Escで閉じた後は再度キー入力すると開けます。日本語IMEと全角文字にも対応します。</p>
             <p data-i18n="enterFocusDescription">設定の「Enterで確定後、次のフィールドへ移動する」は初期設定でオンです。オフにすると、Enterで候補を確定して候補UIを閉じ、元のselectにフォーカスを残します。Tab／Shift+Tabの移動は変わりません。変更は自動保存され、開いている候補UIとiframeにも反映されます。</p>
-            <p data-i18n="suggestionContextDescription">候補UIを表示しているselectは青い枠で強調され、候補UIの上部に対象の項目名が表示されます。項目名を取得できない場合は「選択肢を検索」と表示します。候補一覧のスクロール領域以外でマウスホイールやトラックパッドによるスクロール入力をすると、未確定の候補を確定せずに閉じ、元のselectにフォーカスを戻します。候補一覧内では、スクロール端や候補が少ない場合も閉じません。検索欄・項目名・余白・著作権表示上のホイール入力では閉じます。候補行のホバーは薄いグレーで表示し、キーボードの確定候補は青色を優先します。ホバーだけでは確定対象や選択値は変わりません。iframe内の候補UIは同じiframe内のホイール入力だけが対象です。</p>
+            <p data-i18n="suggestionContextDescription">候補UIを表示しているselectは青い枠で強調され、候補UIの上部に対象の項目名が表示されます。項目名を取得できない場合は「選択肢を検索」と表示します。候補一覧がスクロール可能な場合、その一覧上でのホイール入力では候補UIを閉じません。候補一覧がスクロール可能でない場合は、一覧上でもホイール入力で閉じます。検索欄・項目名・余白・著作権表示上のホイール入力でも閉じます。閉じる際に未確定の候補は確定せず、元のselectにフォーカスを戻します。候補行のホバーは薄いグレーで表示し、キーボードの確定候補は青色を優先します。ホバーだけでは確定対象や選択値は変わりません。iframe内の候補UIは同じiframe内のホイール入力だけが対象です。</p>
             <div class="key-table" role="table" aria-label="キーボード操作" data-i18n-aria-label="keyboardTableLabel">
               <div role="row"><span role="cell"><kbd data-i18n="keyCharacters">文字入力</kbd></span><span role="cell" data-i18n="keyType">設定した検索方式で一致する候補に絞り込む</span></div>
               <div role="row"><span role="cell"><kbd>↑</kbd> <kbd>↓</kbd></span><span role="cell" data-i18n="keyArrows">候補のハイライトを移動する</span></div>

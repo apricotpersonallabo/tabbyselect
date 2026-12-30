@@ -110,10 +110,10 @@ Tab and Shift+Tab navigation are unchanged. Older TOML imports that omit
 
 The active select is outlined in blue, and the suggestion UI displays its field
 name (from ARIA attributes or associated labels), or “Search options” when unnamed.
-Mouse-wheel or trackpad input outside the candidate list’s scroll area dismisses
-the UI without confirming a pending option and returns focus to the select. Only
-wheel input within the list keeps it open, even at scroll boundaries or with few
-options. The search box, field name, UI padding, and copyright are outside that area.
+Mouse-wheel or trackpad input dismisses the UI without confirming a pending option
+and returns focus to the select, except when the candidate list is scrollable and
+the pointer is over it. This exception also applies at scroll boundaries. The
+search box, field name, UI padding, and copyright are outside the list area.
 Wheel dismissal is local to the same document, including within iframes. Hovered
 options have a light gray background; the keyboard candidate keeps its blue
 highlight. Hovering does not change the pending option, selected value, or focus.

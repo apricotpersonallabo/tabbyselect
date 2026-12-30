@@ -1989,9 +1989,12 @@ test("closes on wheel outside the candidate list without committing or preventin
   await expect(page.locator("[data-tabby-select-host] .item")).toHaveCount(1);
   await list.hover();
   await page.mouse.wheel(0, 25);
-  // Wait for the wheel to be delivered before checking that this short list stays open.
+  // A list without overflow closes even when the pointer is over the list.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await expect(root).toBeVisible();
+  await expect(root).toBeHidden();
+  await expect(highlight).toBeHidden();
+  await expect(page.locator("#many")).toHaveJSProperty("selectedIndex", 1);
+  expect(await page.evaluate(() => window.eventCounts)).toEqual({ input: 1, change: 1 });
   await setSettings({ moveFocusAfterEnter: true });
   await page.close();
 });
@@ -2011,10 +2014,14 @@ test("keeps wheel dismissal local to each frame document", async () => {
     await expect(frame.locator("[data-tabby-select-host] .target-title")).toHaveText("Suggestions for Frame field");
     await expect(frame.locator("[data-tabby-select-host] .target-highlight")).toBeVisible();
     await page.keyboard.type("Target");
-    // Exercise a one-option list without scrolling the tiny iframe's root UI.
+    // A one-option list closes on wheel input even when targeted directly.
     expect(await frame.locator("[data-tabby-select-host] .list").evaluate((element) =>
       element.dispatchEvent(new WheelEvent("wheel", { bubbles: true, composed: true,
         cancelable: true, deltaY: 25 })))).toBe(true);
+    await expect(frame.locator("[data-tabby-select-host] .root")).toBeHidden();
+    await openFrameSuggestion(frame);
+    await page.keyboard.type("Target");
+    await expect(frame.locator("[data-tabby-select-host] .item")).toHaveCount(1);
     await expect(frame.locator("[data-tabby-select-host] .root")).toBeVisible();
     // Wheel events in the parent and siblings must not dismiss this frame's UI.
     await page.evaluate(() => document.body.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 10 })));
