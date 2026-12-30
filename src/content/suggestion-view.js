@@ -13,6 +13,7 @@
     let inputHandlers = {};
     let list = null;
     let copyrightLine = null;
+    let placementAbove = null;
 
     function ensureCreated() {
       if (host && host.isConnected) {
@@ -228,8 +229,10 @@
         window.innerHeight - selectRect.bottom - selectGap - viewportPadding
       );
       const spaceAbove = Math.max(0, selectRect.top - selectGap - viewportPadding);
-      const placeAbove = spaceBelow < initialRootRect.height && spaceAbove > spaceBelow;
-      const verticalSpace = placeAbove ? spaceAbove : spaceBelow;
+      if (placementAbove === null) {
+        placementAbove = spaceBelow < initialRootRect.height && spaceAbove > spaceBelow;
+      }
+      const verticalSpace = placementAbove ? spaceAbove : spaceBelow;
 
       list.style.maxHeight = `${Math.max(
         48,
@@ -239,7 +242,7 @@
       root.style.maxHeight = `${verticalSpace}px`;
 
       const rootRect = root.getBoundingClientRect();
-      const desiredTop = placeAbove
+      const desiredTop = placementAbove
         ? selectRect.top - selectGap - rootRect.height
         : selectRect.bottom + selectGap;
       const maxTop = Math.max(
@@ -374,6 +377,7 @@
         targetHighlight.hidden = true;
         queryInput.setAttribute("aria-expanded", "false");
       }
+      placementAbove = null;
     }
 
     function destroy() {
