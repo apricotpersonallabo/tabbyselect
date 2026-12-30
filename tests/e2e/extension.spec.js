@@ -1925,7 +1925,7 @@ test("tracks target highlighting without altering the page and cleans up on ever
   await page.close();
 });
 
-test("closes only on outside wheel input without committing or preventing page scrolling", async () => {
+test("closes on wheel outside the candidate list without committing or preventing scrolling", async () => {
   await setSettings({ manualEnabledOverride: true, urlFilterEnabled: false, moveFocusAfterEnter: false });
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${port}/allowed/keyboard`);
@@ -1943,15 +1943,15 @@ test("closes only on outside wheel input without committing or preventing page s
   await page.mouse.wheel(0, 120);
   await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await expect(root).toBeVisible();
-  for (const selector of [".target-title", ".query", ".copyright"]) {
-    const box = await page.locator(`[data-tabby-select-host] ${selector}`).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.wheel(0, 25);
-    await expect(root).toBeVisible();
-  }
-  const box = await root.boundingBox();
-  await page.mouse.move(box.x + 2, box.y + 2);
-  await page.mouse.wheel(0, 25);
+  // Reaching either scroll boundary and wheeling on list padding keep it open.
+  await list.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await list.hover();
+  await page.mouse.wheel(0, 60);
+  await expect(root).toBeVisible();
+  await list.evaluate((element) => { element.scrollTop = 0; });
+  const listBox = await list.boundingBox();
+  await page.mouse.move(listBox.x + 1, listBox.y + 1);
+  await page.mouse.wheel(0, -60);
   await expect(root).toBeVisible();
   // Scroll events without wheel input are not an exit trigger.
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -1969,6 +1969,29 @@ test("closes only on outside wheel input without committing or preventing page s
   await page.keyboard.press("Enter");
   await expect(page.locator("#many")).toHaveJSProperty("selectedIndex", 1);
   expect(await page.evaluate(() => window.eventCounts)).toEqual({ input: 1, change: 1 });
+  // The title, search input, footer, root padding, and select are all outside.
+  for (const selector of [".target-title", ".query", ".copyright", ".root", "select"]) {
+    await page.keyboard.type("Option 03");
+    await expect(root).toBeVisible();
+    const target = selector === "select" ? page.locator("#many") :
+      page.locator(`[data-tabby-select-host] ${selector}`);
+    const box = await target.boundingBox();
+    await page.mouse.move(box.x + (selector === ".root" ? 2 : box.width / 2),
+      box.y + (selector === ".root" ? 2 : box.height / 2));
+    await page.mouse.wheel(0, 25);
+    await expect(root).toBeHidden();
+    await expect(highlight).toBeHidden();
+    await expect(page.locator("#many")).toBeFocused();
+    await expect(page.locator("#many")).toHaveJSProperty("selectedIndex", 1);
+    expect(await page.evaluate(() => window.eventCounts)).toEqual({ input: 1, change: 1 });
+  }
+  await page.keyboard.type("Option 03");
+  await expect(page.locator("[data-tabby-select-host] .item")).toHaveCount(1);
+  await list.hover();
+  await page.mouse.wheel(0, 25);
+  // Wait for the wheel to be delivered before checking that this short list stays open.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(root).toBeVisible();
   await setSettings({ moveFocusAfterEnter: true });
   await page.close();
 });
@@ -1988,6 +2011,11 @@ test("keeps wheel dismissal local to each frame document", async () => {
     await expect(frame.locator("[data-tabby-select-host] .target-title")).toHaveText("Suggestions for Frame field");
     await expect(frame.locator("[data-tabby-select-host] .target-highlight")).toBeVisible();
     await page.keyboard.type("Target");
+    // Exercise a one-option list without scrolling the tiny iframe's root UI.
+    expect(await frame.locator("[data-tabby-select-host] .list").evaluate((element) =>
+      element.dispatchEvent(new WheelEvent("wheel", { bubbles: true, composed: true,
+        cancelable: true, deltaY: 25 })))).toBe(true);
+    await expect(frame.locator("[data-tabby-select-host] .root")).toBeVisible();
     // Wheel events in the parent and siblings must not dismiss this frame's UI.
     await page.evaluate(() => document.body.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 10 })));
     await expect(frame.locator("[data-tabby-select-host] .root")).toBeVisible();

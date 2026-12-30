@@ -117,6 +117,12 @@
           line-height: 1.3;
         }
 
+        @media (hover: hover) and (pointer: fine) {
+          .item:not(.pending):not(.empty):hover {
+            background: #f1f5f9;
+          }
+        }
+
         .item.pending {
           background: #dbeafe;
           color: #000000;
@@ -293,13 +299,16 @@
       if (!isVisible()) {
         return false;
       }
-      if (event.composedPath().includes(root)) {
+      if (event.composedPath().includes(list)) {
         return true;
       }
-      // Padding and non-interactive content can target the page behind the UI.
-      const rect = root.getBoundingClientRect();
-      return event.clientX >= rect.left && event.clientX < rect.right &&
-        event.clientY >= rect.top && event.clientY < rect.bottom;
+      // Include list padding and its scrollbar, but only the visible list area.
+      const rect = list.getBoundingClientRect();
+      const rootRect = root.getBoundingClientRect();
+      return event.clientX >= Math.max(0, rect.left, rootRect.left) &&
+        event.clientX < Math.min(window.innerWidth, rect.right, rootRect.right) &&
+        event.clientY >= Math.max(0, rect.top, rootRect.top) &&
+        event.clientY < Math.min(window.innerHeight, rect.bottom, rootRect.bottom);
     }
 
     function show({
