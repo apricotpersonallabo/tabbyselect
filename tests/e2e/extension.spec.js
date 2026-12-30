@@ -1925,6 +1925,30 @@ test("tracks target highlighting without altering the page and cleans up on ever
   await page.close();
 });
 
+test("wheel continuity ends at 200 ms at either list edge", async () => {
+  const page = await context.newPage();
+  await page.setContent("<select></select>");
+  await page.addScriptTag({ path: path.join(extensionPath, "content/suggestion-view.js") });
+  for (const direction of [1, -1]) {
+    const result = await page.evaluate((deltaY) => {
+      const view = TabbySelectContent.createSuggestionView({ queryLabel: "Search" });
+      view.show({ select: document.querySelector("select"), query: "", pendingIndex: -1,
+        suggestions: Array.from({ length: 60 }, (_, index) => ({ index, text: String(index) })) });
+      const list = document.querySelector("[data-tabby-select-host]").shadowRoot.querySelector(".list");
+      const wheel = (timeStamp, dy = deltaY) =>
+        view.containsWheelEvent({ timeStamp, deltaY: dy, composedPath: () => [list] });
+      list.scrollTop = 50;
+      const start = wheel(0);
+      list.scrollTop = deltaY > 0 ? list.scrollHeight : 0;
+      const events = [start, wheel(199), wheel(398), wheel(598), wheel(599, -deltaY)];
+      view.destroy();
+      return events;
+    }, direction);
+    expect(result).toEqual([true, true, true, false, true]);
+  }
+  await page.close();
+});
+
 test("closes on wheel outside the candidate list without committing or preventing scrolling", async () => {
   await setSettings({ manualEnabledOverride: true, urlFilterEnabled: false, moveFocusAfterEnter: false });
   const page = await context.newPage();
@@ -1943,16 +1967,25 @@ test("closes on wheel outside the candidate list without committing or preventin
   await page.mouse.wheel(0, 120);
   await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await expect(root).toBeVisible();
-  // Reaching either scroll boundary and wheeling on list padding keep it open.
-  await list.evaluate((element) => { element.scrollTop = element.scrollHeight; });
-  await list.hover();
-  await page.mouse.wheel(0, 60);
-  await expect(root).toBeVisible();
-  await list.evaluate((element) => { element.scrollTop = 0; });
-  const listBox = await list.boundingBox();
-  await page.mouse.move(listBox.x + 1, listBox.y + 1);
-  await page.mouse.wheel(0, -60);
-  await expect(root).toBeVisible();
+  for (const delta of [60, -60]) {
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await list.evaluate((element, dy) => {
+      element.scrollTop = dy > 0 ? element.scrollHeight - element.clientHeight - 20 : 20;
+    }, delta);
+    await list.hover();
+    await page.mouse.wheel(0, delta);
+    await page.mouse.wheel(0, delta);
+    // Allow the gesture to end before trying to scroll past the edge again.
+    await page.waitForTimeout(250);
+    await expect(root).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(500);
+    await page.mouse.wheel(0, delta);
+    await expect(root).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(500);
+    await expect(page.locator("#many")).toBeFocused();
+    await page.keyboard.type("Option");
+    await expect(root).toBeVisible();
+  }
   // Scroll events without wheel input are not an exit trigger.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(root).toBeVisible();

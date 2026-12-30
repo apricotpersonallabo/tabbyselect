@@ -13,6 +13,8 @@
     let inputHandlers = {};
     let list = null;
     let copyrightLine = null;
+    const wheelPauseMs = 200;
+    let lastWheel = null;
     let placementAbove = null;
 
     function ensureCreated() {
@@ -185,6 +187,13 @@
 
       list = document.createElement("ul");
       list.className = "list";
+      // Document capture closes the UI for a fresh outward gesture. Only
+      // consume the remaining wheel events of a gesture that kept it open.
+      list.addEventListener("wheel", (event) => {
+        if (isVisible() && event.cancelable && atScrollEdge(Math.sign(event.deltaY))) {
+          event.preventDefault();
+        }
+      }, { passive: false });
       list.id = "tabby-select-options";
       list.setAttribute("role", "listbox");
 
@@ -298,13 +307,34 @@
       }).join(" "));
     }
 
+    function atScrollEdge(direction) {
+      // scrollTop can be fractional while the height measurements are rounded.
+      return direction < 0 ? list.scrollTop <= 0 :
+        list.scrollHeight - list.clientHeight - list.scrollTop <= 0.5;
+    }
+
     function containsWheelEvent(event) {
       if (!isVisible()) {
         return false;
       }
-      if (list.scrollHeight <= list.clientHeight) {
+      if (!event.deltaY || !isOverList(event)) {
         return false;
       }
+      const maxScrollTop = list.scrollHeight - list.clientHeight;
+      if (maxScrollTop <= 0) {
+        return false;
+      }
+      const direction = Math.sign(event.deltaY);
+      const continuing = lastWheel && lastWheel.direction === direction &&
+        event.timeStamp - lastWheel.time < wheelPauseMs;
+      if (atScrollEdge(direction) && !continuing) {
+        return false;
+      }
+      lastWheel = { direction, time: event.timeStamp };
+      return true;
+    }
+
+    function isOverList(event) {
       if (event.composedPath().includes(list)) {
         return true;
       }
@@ -326,6 +356,7 @@
       copyright,
       emptyMessage
     }) {
+      lastWheel = null;
       ensureCreated();
       const name = getTargetName(select);
       targetTitle.textContent = name ? formatTargetLabel(name) : queryLabel;
@@ -372,6 +403,7 @@
     }
 
     function hide() {
+      lastWheel = null;
       if (root) {
         root.hidden = true;
         targetHighlight.hidden = true;
@@ -381,6 +413,7 @@
     }
 
     function destroy() {
+      hide();
       if (host) {
         host.remove();
       }
